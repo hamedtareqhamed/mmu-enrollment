@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block title %}My Timetable{% endblock %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container d-flex justify-content-between align-items-center">
+    <h2 class="mb-0 fw-bold"><i class="bi bi-calendar3 me-2"></i>My Timetable Simulator</h2>
+    <div>
+      <button onclick="window.print()" class="btn btn-secondary fw-bold me-2"><i class="bi bi-printer-fill me-1"></i>Print</button>
+      <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-dark fw-bold">Course Catalog</a>
+    </div>
+  </div>
+</div>
+
+<div class="container pb-5">
+  
+  {% if enrollments or cart_sections %}
+  <!-- Tabs to switch between Grid View and List View (Hidden in Print) -->
+  <ul class="nav nav-tabs mb-4 d-print-none" id="timetableTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active fw-bold px-4" id="grid-tab" data-bs-toggle="tab" data-bs-target="#grid-view" type="button" role="tab" aria-controls="grid-view" aria-selected="true"><i class="bi bi-grid-3x3-gap me-2"></i>Grid View</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link fw-bold px-4" id="list-tab" data-bs-toggle="tab" data-bs-target="#list-view" type="button" role="tab" aria-controls="list-view" aria-selected="false"><i class="bi bi-list-ul me-2"></i>List View</button>
+    </li>
+  </ul>
+  {% endif %}
+
+  <div class="tab-content" id="timetableTabsContent">
+    <!-- ======================= GRID VIEW ======================= -->
+    <div class="tab-pane fade show active" id="grid-view" role="tabpanel" aria-labelledby="grid-tab">
+      
+      {% if enrollments or cart_sections %}
+      <!-- Display Options Control Panel (Hidden in Print) -->
+      <div class="d-print-none mb-4 p-3 bg-white border rounded shadow-sm d-flex align-items-center gap-4 flex-wrap">
+        <strong class="mb-0 text-muted">Display Options:</strong>
+        
+        <div class="form-check form-switch">
+          <input class="form-check-input tt-toggle" type="checkbox" id="chkCode" value="show-code" checked>
+          <label class="form-check-label" for="chkCode">Course Code</label>
+        </div>
+        
+        <div class="form-check form-switch">
+          <input class="form-check-input tt-toggle" type="checkbox" id="chkName" value="show-name">
+          <label class="form-check-label" for="chkName">Course Name</label>
+        </div>
+        
+        <div class="form-check form-switch">
+          <input class="form-check-input tt-toggle" type="checkbox" id="chkSection" value="show-section" checked>
+          <label class="form-check-label" for="chkSection">Section Name</label>
+        </div>
+        
+        <div class="form-check form-switch">
+          <input class="form-check-input tt-toggle" type="checkbox" id="chkType" value="show-type" checked>
+          <label class="form-check-label" for="chkType">Section Type</label>
+        </div>
+
+        <div class="form-check form-switch">
+          <input class="form-check-input tt-toggle" type="checkbox" id="chkVenue" value="show-venue" checked>
+          <label class="form-check-label" for="chkVenue">Venue</label>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="card mb-4 border-0 shadow-sm" id="timetable-card">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+          <h5 class="mb-0 fw-bold text-dark">Timetable Grid: {{ session.get('full_name') }}</h5>
+          <div class="d-flex gap-2">
+            <span class="badge bg-success rounded-pill d-print-none py-2 px-3">{{ enrollments|length }} Enrolled</span>
+            <span class="badge bg-warning text-dark rounded-pill d-print-none py-2 px-3">{{ cart_sections|length }} in Cart</span>
+          </div>
+        </div>
+        
+        <div class="card-body p-0">
+          {% if enrollments or cart_sections %}
+            <div class="table-responsive print-unrestrained">
+              <table id="timetable-grid" class="table table-bordered text-center align-middle mb-0 show-code show-section show-type show-venue" style="table-layout: fixed; min-width: 900px;">
+                <thead class="table-light text-secondary">
+                  <tr>
+                    <th style="width: 10%; border-bottom: 2px solid #dee2e6;">Time</th>
+                    {% for day in days %}
+                      <th style="width: 15%; border-bottom: 2px solid #dee2e6;">{{ day }}</th>
+                    {% endfor %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for hour in hours %}
+                    <tr>
+                      <td class="fw-bold text-muted bg-light border-end">{{ hour }}</td>
+                      {% for day in days %}
+                        {% set events = grid[hour][day] %}
+                        <td class="p-1 border-end" style="height: 75px; vertical-align: top;">
+                          {% if events %}
+                            <div class="d-flex flex-column gap-1 h-100">
+                              {% for ev in events %}
+                                {% set sec = ev.section %}
+                                {% set course = ev.course %}
+                                
+                                {% set event_class = 'event-lecture' %}
+                                {% if sec.section_type == 'Tutorial' %}
+                                  {% set event_class = 'event-tutorial' %}
+                                {% elif sec.section_type == 'Lab' %}
+                                  {% set event_class = 'event-lab' %}
+                                {% endif %}
+                                
+                                {% if ev.is_cart %}
+                                  {% set event_class = event_class ~ ' event-cart' %}
+                                {% else %}
+                                  {% set event_class = event_class ~ ' event-enrolled' %}
+                                {% endif %}
+                                
+                                {% if ev.is_clash %}
+                                  {% set event_class = 'event-clash' %}
+                                {% endif %}
+                                
+                                <div class="event-card p-2 rounded shadow-sm text-start d-flex flex-column lh-sm overflow-hidden {{ event_class }}" style="font-size: 0.82rem; flex: 1;">
+                                  <div class="tt-code fw-bold">
+                                    {% if ev.is_clash %}<i class="bi bi-exclamation-triangle-fill me-1"></i>{% endif %}
+                                    {{ course.course_code }} 
+                                    {% if ev.is_cart %}<span class="badge bg-warning text-dark float-end" style="font-size: 0.6rem;">CART</span>{% endif %}
+                                  </div>
+                                  <div class="tt-name fw-bold">{{ course.course_name }}</div>
+                                  <div class="tt-section mt-1">
+                                    <span class="fw-bold">{{ sec.section_name }}</span> 
+                                    <span class="tt-type">({{ sec.section_type }})</span>
+                                  </div>
+                                  <div class="tt-venue mt-1"><i class="bi bi-geo-alt-fill me-1 d-print-none text-secondary"></i>{{ sec.venue }}</div>
+                                  <div class="small mt-1 text-muted">{{ ev.duration }}</div>
+                                </div>
+                              {% endfor %}
+                            </div>
+                          {% endif %}
+                        </td>
+                      {% endfor %}
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="p-5 text-center text-muted bg-light rounded-bottom">
+              <i class="bi bi-calendar-x fs-1 mb-3 text-secondary"></i>
+              <h5 class="fw-bold">No Classes Scheduled Yet</h5>
+              <p>Your timetable and registration cart are currently empty.</p>
+              <a href="{{ url_for('student_dashboard') }}" class="btn btn-primary mt-3">Browse Course Catalog</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div> <!-- END GRID VIEW -->
+
+    <!-- ======================= LIST VIEW ======================= -->
+    <div class="tab-pane fade" id="list-view" role="tabpanel" aria-labelledby="grid-tab">
+      <div class="card mb-4 border-dark shadow-sm">
+        <div class="card-header bg-dark text-white py-3">
+          <h5 class="mb-0 fw-bold">Timetable Schedule List</h5>
+        </div>
+        <div class="card-body p-0">
+          {% if enrollments or cart_sections %}
+            <div class="table-responsive print-unrestrained">
+              <table class="table table-bordered table-striped mb-0 text-center align-middle">
+                <thead class="table-light">
+                  <tr>
+                    <th>Day</th>
+                    <th>Time</th>
+                    <th>Course</th>
+                    <th>Section</th>
+                    <th>Type</th>
+                    <th>Venue</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Enrolled Classes -->
+                  {% for enrollment in enrollments %}
+                    {% set section = enrollment.section %}
+                    {% set course = section.course %}
+                    <tr>
+                      <td class="fw-bold">{{ section.day }}</td>
+                      <td>{{ section.time }}</td>
+                      <td class="fw-bold text-primary text-start ps-3">{{ course.course_code }} - {{ course.course_name }}</td>
+                      <td>{{ section.section_name }}</td>
+                      <td>
+                        <span class="badge {% if section.section_type == 'Lecture' %}bg-primary{% elif section.section_type == 'Tutorial' %}bg-success{% else %}bg-warning text-dark{% endif %} rounded-1">
+                          {{ section.section_type }}
+                        </span>
+                      </td>
+                      <td><i class="bi bi-geo-alt-fill me-1 text-muted d-print-none"></i>{{ section.venue }}</td>
+                      <td><span class="badge bg-success text-white py-2 px-3 fw-bold">Registered</span></td>
+                    </tr>
+                  {% endfor %}
+                  
+                  <!-- Cart Pending Classes -->
+                  {% for section in cart_sections %}
+                    {% set course = section.course %}
+                    <tr class="table-info">
+                      <td class="fw-bold">{{ section.day }}</td>
+                      <td>{{ section.time }}</td>
+                      <td class="fw-bold text-primary text-start ps-3">{{ course.course_code }} - {{ course.course_name }}</td>
+                      <td>{{ section.section_name }}</td>
+                      <td>
+                        <span class="badge {% if section.section_type == 'Lecture' %}bg-primary{% elif section.section_type == 'Tutorial' %}bg-success{% else %}bg-warning text-dark{% endif %} rounded-1">
+                          {{ section.section_type }}
+                        </span>
+                      </td>
+                      <td><i class="bi bi-geo-alt-fill me-1 text-muted d-print-none"></i>{{ section.venue }}</td>
+                      <td><span class="badge bg-warning text-dark py-2 px-3 fw-bold">In Cart (Pending)</span></td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="p-5 text-center text-muted bg-light rounded-bottom">
+              <i class="bi bi-calendar-x fs-1 mb-3 text-secondary"></i>
+              <h5 class="fw-bold">No Classes Scheduled Yet</h5>
+              <p>Your timetable and registration cart are currently empty.</p>
+              <a href="{{ url_for('student_dashboard') }}" class="btn btn-primary mt-3">Browse Course Catalog</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div> <!-- END LIST VIEW -->
+  </div> <!-- END TAB CONTENT -->
+
+  {% if enrollments %}
+    <div class="card border-danger shadow-sm d-print-none mt-5">
+      <div class="card-header bg-danger text-white py-2 fw-bold"><i class="bi bi-exclamation-octagon me-2"></i>Quick Drop Registered Subjects (Lecture Level)</div>
+      <div class="card-body">
+        <p class="text-muted small mb-3">Dropping a Lecture will automatically release both the Lecture and its linked Tutorial/Lab sections.</p>
+        <div class="d-flex flex-wrap gap-2">
+          {% for enrollment in enrollments %}
+            {% set section = enrollment.section %}
+            {% if section.section_type == 'Lecture' %}
+              <form method="POST" action="{{ url_for('drop', lecture_id=section.id) }}" onsubmit="return confirm('Are you sure you want to drop {{ section.course.course_code }}? This action is permanent.');">
+                <button type="submit" class="btn btn-sm btn-outline-danger fw-bold">
+                  <i class="bi bi-dash-circle me-1"></i>Drop {{ section.course.course_code }}
+                </button>
+              </form>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+<style>
+  /* --- Event Colors --- */
+  .event-lecture { background-color: #e0f2fe; border-left: 4px solid #0284c7; color: #0369a1; }
+  .event-tutorial { background-color: #dcfce7; border-left: 4px solid #16a34a; color: #15803d; }
+  .event-lab { background-color: #fef9c3; border-left: 4px solid #ca8a04; color: #854d0e; }
+
+  /* Enrolled items are fully opaque and solid */
+  .event-enrolled { opacity: 1; border-style: solid; }
+  
+  /* Cart items are slightly faded / transparent with a dashed border to denote drafts */
+  .event-cart { opacity: 0.75; border-style: dashed; }
+  
+  /* Clash items are bright red */
+  .event-clash { background-color: #fee2e2 !important; border-left: 4px solid #ef4444 !important; color: #b91c1c !important; border-style: solid !important; opacity: 1 !important; }
+
+  /* --- Toggle Visibility --- */
+  .tt-code, .tt-name, .tt-section, .tt-type, .tt-venue { display: none; }
+  #timetable-grid.show-code .tt-code,
+  #timetable-grid.show-name .tt-name,
+  #timetable-grid.show-venue .tt-venue { display: block; }
+  #timetable-grid.show-section .tt-section,
+  #timetable-grid.show-type .tt-type { display: inline-block; }
+
+  /* --- Row Heights --- */
+  #timetable-grid tbody tr { height: 80px; }
+
+  /* --- Print Optimizations --- */
+  @media print {
+    @page { size: landscape; margin: 10mm; }
+    body { background-color: #fff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    .page-header, .navbar, footer { display: none !important; }
+    .tab-content > .tab-pane { display: none !important; opacity: 1 !important; }
+    .tab-content > .tab-pane.active { display: block !important; }
+    .container { max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
+    .card { border: none !important; box-shadow: none !important; }
+    .print-unrestrained { overflow: visible !important; width: 100% !important; }
+    #timetable-grid { min-width: 100% !important; table-layout: fixed; font-size: 10pt; }
+    #timetable-grid th, #timetable-grid td { padding: 4px !important; }
+    .event-card { border: 1px solid #ccc; }
+    .table-bordered th, .table-bordered td { border-color: #999 !important; }
+  }
+</style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const table = document.getElementById('timetable-grid');
+    const toggles = document.querySelectorAll('.tt-toggle');
+
+    if(table && toggles) {
+      toggles.forEach(toggle => {
+        toggle.addEventListener('change', function() {
+          if (this.checked) {
+            table.classList.add(this.value);
+          } else {
+            table.classList.remove(this.value);
+          }
+        });
+      });
+    }
+  });
+</script>
+{% endblock %}

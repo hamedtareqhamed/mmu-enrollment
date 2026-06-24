@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container d-flex justify-content-between align-items-center">
+    <h2 class="mb-0">Admin Dashboard</h2>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('manage_offered_courses') }}" class="btn btn-warning fw-bold text-dark"><i class="bi bi-calendar2-check me-1"></i>Offered Courses</a>
+      <a href="{{ url_for('manage_students') }}" class="btn btn-info fw-bold text-dark"><i class="bi bi-people-fill me-1"></i>Students</a>
+      <a href="{{ url_for('add_course') }}" class="btn btn-primary fw-bold">Add Course</a>
+    </div>
+  </div>
+</div>
+
+<div class="container pb-5">
+  {% if courses %}
+    {% for course in courses %}
+      <div class="card mb-4 border-dark">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3">
+          <div>
+            <h5 class="mb-1">{{ course.course_code }} - {{ course.course_name }}</h5>
+            <div class="d-flex flex-wrap gap-1">
+              <span class="badge bg-light text-dark me-2">{{ course.credit_hours }} Credits</span>
+              {% for major in course.majors %}
+                <span class="badge bg-secondary">{{ major.code }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="d-flex gap-2 align-items-center">
+            <a href="{{ url_for('add_section', course_id=course.id) }}" class="btn btn-sm btn-light fw-bold text-dark">Add Section</a>
+            <a href="{{ url_for('edit_course', course_id=course.id) }}" class="btn btn-sm btn-outline-light fw-bold">Edit</a>
+            <form method="POST" action="{{ url_for('delete_course', course_id=course.id) }}" onsubmit="return confirm('Are you sure you want to delete {{ course.course_code }} and all its sections/enrollments?');" class="d-inline mb-0">
+              <button type="submit" class="btn btn-sm btn-danger fw-bold"><i class="bi bi-trash-fill"></i></button>
+            </form>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          {% if course.sections %}
+            <div class="table-responsive">
+              <table class="table table-hover table-striped mb-0 text-center align-middle">
+                <thead class="table-light border-bottom">
+                  <tr>
+                    <th>Type</th>
+                    <th>Name</th>
+                    <th>Day &amp; Time</th>
+                    <th>Venue</th>
+                    <th>Enrollment</th>
+                    <th>Parent Lecture</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for section in course.sections %}
+                    <tr>
+                      <td class="fw-bold text-primary">{{ section.section_type }}</td>
+                      <td>{{ section.section_name }}</td>
+                      <td>{{ section.day }}, {{ section.time }}</td>
+                      <td>{{ section.venue }}</td>
+                      <td>
+                        {% set pct = 0 %}
+                        {% if section.max_capacity > 0 %}
+                          {% set pct = ((section.enrolled_count / section.max_capacity) * 100) | round(0) | int %}
+                        {% endif %}
+                        <div class="d-flex align-items-center justify-content-center gap-2">
+                          <span class="badge {{ 'bg-danger' if section.is_full else 'bg-success' }} rounded-1">
+                            {{ section.enrolled_count }} / {{ section.max_capacity }}
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        {% if section.parent_lecture %}
+                          {{ section.parent_lecture.section_name }}
+                        {% else %}
+                          -
+                        {% endif %}
+                      </td>
+                      <td>
+                        <a href="{{ url_for('view_enrolled_students', section_id=section.id) }}" class="btn btn-sm btn-outline-primary fw-bold">View List</a>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="p-4 text-center text-muted">No sections configured yet.</div>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="card">
+      <div class="card-body text-center p-5 text-muted">
+        <h4>No Courses Available</h4>
+        <p>The system has no courses yet.</p>
+        <a href="{{ url_for('add_course') }}" class="btn btn-primary">Create First Course</a>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Course Catalog{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container d-flex justify-content-between align-items-center">
+    <h2 class="mb-0">Course Catalog</h2>
+    <a href="{{ url_for('timetable') }}" class="btn btn-outline-dark fw-bold">My Timetable</a>
+  </div>
+</div>
+
+<div class="container pb-5">
+  {% if courses %}
+  {% for course in courses %}
+  <div class="card mb-4 border-dark">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3">
+      <h5 class="mb-0">{{ course.course_code }} - {{ course.course_name }}</h5>
+      <span class="badge bg-light text-dark rounded-1">{{ course.credit_hours }} Credits</span>
+    </div>
+    <div class="card-body bg-light pb-2">
+      <p class="text-muted small mb-3">{{ course.description }}</p>
+
+      {% if course.id in lecture_by_course %}
+      <div class="alert alert-success rounded-1 py-2 px-3 fw-bold border-success">
+        You are enrolled in this course. Manage drops from <a href="{{ url_for('timetable') }}" class="alert-link">My
+          Timetable</a>.
+      </div>
+      {% else %}
+      <form method="POST" action="{{ url_for('enroll') }}" class="course-enroll-form">
+
+        <div class="row">
+          <!-- Lectures Column -->
+          <div class="col-md-6 mb-3">
+            <h6 class="border-bottom border-secondary pb-2 fw-bold text-primary">1. Select Lecture</h6>
+            {% set lectures = course.lecture_sections %}
+            {% if lectures %}
+            {% for lec in lectures %}
+            <div class="form-check border bg-white p-2 rounded-1 mb-2">
+              <input class="form-check-input ms-1 lecture-radio" type="radio" name="lecture_id" id="lec_{{ lec.id }}"
+                value="{{ lec.id }}" required {% if lec.is_full %}disabled{% endif %}>
+              <label class="form-check-label ms-2 d-block w-100" for="lec_{{ lec.id }}">
+                <div class="d-flex justify-content-between">
+                  <span class="fw-bold">{{ lec.section_name }}</span>
+                  <span class="badge {{ 'bg-danger' if lec.is_full else 'bg-success' }} rounded-1">{{ lec.enrolled_count
+                    }}/{{ lec.max_capacity }}</span>
+                </div>
+                <div class="small text-muted mt-1">{{ lec.day }} | {{ lec.time }} | {{ lec.venue }}</div>
+              </label>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="text-muted small">No lectures available.</div>
+            {% endif %}
+          </div>
+
+          <!-- Sub-sections Column -->
+          <div class="col-md-6 mb-3">
+            <h6 class="border-bottom border-secondary pb-2 fw-bold text-success">2. Select {{ course.sub_component_type
+              if course.sub_component_type else 'Sub-section' }}</h6>
+            {% set subs = course.sub_sections %}
+            {% if subs %}
+            {% for sub in subs %}
+            <div class="form-check border bg-white p-2 rounded-1 mb-2 sub-section-card"
+              data-parent-id="{{ sub.parent_lecture_id }}" style="display: none;">
+              <input class="form-check-input ms-1 sub-radio" type="radio" name="subsection_id" id="sub_{{ sub.id }}"
+                value="{{ sub.id }}" required {% if sub.is_full %}disabled{% endif %}>
+              <label class="form-check-label ms-2 d-block w-100" for="sub_{{ sub.id }}">
+                <div class="d-flex justify-content-between">
+                  <span class="fw-bold">{{ sub.section_name }}</span>
+                  <span class="badge {{ 'bg-danger' if sub.is_full else 'bg-success' }} rounded-1">{{ sub.enrolled_count
+                    }}/{{ sub.max_capacity }}</span>
+                </div>
+                <div class="small text-muted mt-1">{{ sub.day }} | {{ sub.time }} | {{ sub.venue }}</div>
+              </label>
+            </div>
+            {% endfor %}
+            <div class="sub-placeholder text-muted small p-2">Please select a Lecture first to see available {{
+              course.sub_component_type }}s.</div>
+            {% else %}
+            <div class="text-muted small">No sub-sections available.</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="border-top pt-3 mt-2 text-end">
+          <button type="submit" class="btn btn-primary fw-bold px-4 rounded-1">Confirm Enrollment</button>
+        </div>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="card">
+    <div class="card-body text-center p-5 text-muted">
+      <h4>No Courses Available</h4>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const forms = document.querySelectorAll('.course-enroll-form');
+
+    forms.forEach(form => {
+      const lectureRadios = form.querySelectorAll('.lecture-radio');
+      const subCards = form.querySelectorAll('.sub-section-card');
+      const placeholder = form.querySelector('.sub-placeholder');
+      const subRadios = form.querySelectorAll('.sub-radio');
+
+      lectureRadios.forEach(radio => {
+        radio.addEventListener('change', function () {
+          const selectedLecId = this.value;
+          let hasVisibleSubs = false;
+
+          // Clear sub-section selection
+          subRadios.forEach(r => r.checked = false);
+
+          subCards.forEach(card => {
+            if (card.getAttribute('data-parent-id') === selectedLecId) {
+              card.style.display = 'block';
+              hasVisibleSubs = true;
+            } else {
+              card.style.display = 'none';
+            }
+          });
+
+          if (placeholder) {
+            placeholder.style.display = hasVisibleSubs ? 'none' : 'block';
+            if (!hasVisibleSubs) {
+              placeholder.textContent = "No sub-sections available for this lecture.";
+            }
+          }
+        });
+      });
+    });
+  });
+</script>
+{% endblock %}

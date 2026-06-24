@@ -1,0 +1,45 @@
+MMU STUDENT ENROLLMENT SYSTEM - RUN INSTRUCTIONS
+================================================
+
+Please follow these exact steps to run the application on your computer:
+
+1. OPEN TERMINAL / COMMAND PROMPT
+   Navigate to the project directory:
+   cd mmu-enrollment
+
+2. CREATE A VIRTUAL ENVIRONMENT (Recommended)
+   Windows: python -m venv venv
+   Mac/Linux: python3 -m venv venv
+
+3. ACTIVATE THE VIRTUAL ENVIRONMENT
+   Windows CMD: venv\Scripts\activate
+   Windows PowerShell: venv\Scripts\Activate.ps1
+   Mac/Linux: source venv/bin/activate
+
+4. INSTALL DEPENDENCIES
+   pip install -r requirements.txt
+
+5. INITIALIZE AND SEED THE DATABASE (REQUIRED)
+   python setup_db.py
+   
+   (This creates and seeds the database 'sample.db' with all majors, courses, and test accounts).
+
+6. RUN THE APPLICATION
+   python app.py
+
+7. OPEN IN BROWSER
+   Go to: http://127.0.0.1:5000
+
+
+TEST ACCOUNTS:
+--------------
+Admin Login:
+  Username: admin
+  Password: admin123
+
+Student Logins:
+  Usernames: hamed, mohamed, muhannad, amir
+  Password: student123
+
+
+

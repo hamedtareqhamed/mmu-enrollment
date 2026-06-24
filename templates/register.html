@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="container d-flex align-items-center justify-content-center" style="min-height: 80vh; padding: 2rem 0;">
+  <div class="card w-100 shadow" style="max-width: 500px;">
+    <div class="card-header text-center py-3 bg-dark text-white">
+      <h4 class="mb-0 fw-bold">Student Registration</h4>
+      <small class="text-white-50">MMU Faculty of Information Science & Technology (FIST)</small>
+    </div>
+    <div class="card-body p-4">
+      <form method="POST" action="{{ url_for('register') }}">
+        
+        <div class="mb-3">
+          <label for="full_name" class="form-label fw-bold">Full Name</label>
+          <input type="text" class="form-control rounded-1" id="full_name" name="full_name" required autofocus placeholder="Enter your full name">
+        </div>
+
+        <div class="mb-3">
+          <label for="username" class="form-label fw-bold">Username / Student ID</label>
+          <input type="text" class="form-control rounded-1" id="username" name="username" required placeholder="Choose a unique username">
+        </div>
+
+        <div class="mb-3">
+          <label for="major_id" class="form-label fw-bold">Select FIST Specialization / Major</label>
+          <select class="form-select rounded-1" id="major_id" name="major_id" required>
+            <option value="" disabled selected>-- Choose your major --</option>
+            {% for major in majors %}
+              <option value="{{ major.id }}">{{ major.code }} - {{ major.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label for="intake" class="form-label fw-bold">Select Intake Session</label>
+          <select class="form-select rounded-1" id="intake" name="intake" required>
+            <option value="March Intake">March Intake</option>
+            <option value="July Intake">July Intake</option>
+            <option value="November Intake">November Intake</option>
+          </select>
+        </div>
+
+        <div class="mb-4">
+          <label for="password" class="form-label fw-bold">Password</label>
+          <input type="password" class="form-control rounded-1" id="password" name="password" required placeholder="Choose a strong password">
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 fw-bold py-2 mb-3">Register Account</button>
+      </form>
+      
+      <div class="text-center">
+        <span class="text-muted">Already have an account?</span>
+        <a href="{{ url_for('login') }}" class="fw-bold text-decoration-none">Login here</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

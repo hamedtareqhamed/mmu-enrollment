@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Add Section{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h2 class="mb-0">Add New Section</h2>
+  </div>
+</div>
+
+<div class="container pb-5" style="max-width: 800px;">
+  
+  <div class="bg-white border rounded-1 p-3 mb-4">
+    <div class="fw-bold fs-5">{{ course.course_code }} - {{ course.course_name }}</div>
+    <div class="text-muted mt-1">
+      Sub-component type: 
+      {% if course.sub_component_type %}
+        <strong>{{ course.sub_component_type }}</strong>
+      {% else %}
+        <em>Not locked yet (Add a Tutorial or Lab to lock)</em>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header py-3">Section Details</div>
+    <div class="card-body p-4">
+      <form method="POST" action="{{ url_for('add_section', course_id=course.id) }}">
+        
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <label for="section_type" class="form-label fw-bold">Section Type *</label>
+            <select class="form-select rounded-1" id="section_type" name="section_type" required>
+              <option value="">Select Type</option>
+              <option value="Lecture" {{ 'selected' if request.form.get('section_type') == 'Lecture' else '' }}>Lecture</option>
+              {% if not course.sub_component_type or course.sub_component_type == 'Tutorial' %}
+                <option value="Tutorial" {{ 'selected' if request.form.get('section_type') == 'Tutorial' else '' }}>Tutorial</option>
+              {% endif %}
+              {% if not course.sub_component_type or course.sub_component_type == 'Lab' %}
+                <option value="Lab" {{ 'selected' if request.form.get('section_type') == 'Lab' else '' }}>Lab</option>
+              {% endif %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label for="parent_lecture_id" class="form-label fw-bold">Parent Lecture (Required for Tutorial/Lab)</label>
+            <select class="form-select rounded-1" id="parent_lecture_id" name="parent_lecture_id">
+              <option value="">None (Select if adding a new Lecture)</option>
+              {% for lec in lecture_sections %}
+                <option value="{{ lec.id }}" {{ 'selected' if request.form.get('parent_lecture_id') == lec.id|string else '' }}>{{ lec.section_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <label for="section_name" class="form-label fw-bold">Section Name *</label>
+            <input type="text" class="form-control rounded-1" id="section_name" name="section_name" required value="{{ request.form.get('section_name', '') }}">
+          </div>
+          <div class="col-md-6">
+            <label for="max_capacity" class="form-label fw-bold">Max Capacity *</label>
+            <input type="number" class="form-control rounded-1" id="max_capacity" name="max_capacity" min="1" required value="{{ request.form.get('max_capacity', '') }}">
+          </div>
+        </div>
+        
+        <div class="row mb-4">
+          <div class="col-md-4">
+            <label for="day" class="form-label fw-bold">Day *</label>
+            <select class="form-select rounded-1" id="day" name="day" required>
+              <option value="">Select Day</option>
+              {% for d in days %}
+                <option value="{{ d }}" {{ 'selected' if request.form.get('day') == d else '' }}>{{ d }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label for="time" class="form-label fw-bold">Time Slot *</label>
+            <input type="text" class="form-control rounded-1" id="time" name="time" placeholder="e.g. 14:00 - 16:00" required value="{{ request.form.get('time', '') }}">
+          </div>
+          <div class="col-md-4">
+            <label for="venue" class="form-label fw-bold">Venue *</label>
+            <input type="text" class="form-control rounded-1" id="venue" name="venue" required value="{{ request.form.get('venue', '') }}">
+          </div>
+        </div>
+        
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-success fw-bold px-4 rounded-1">Save Section</button>
+          <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary rounded-1">Cancel</a>
+        </div>
+        
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
