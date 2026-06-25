@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Offered Courses{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container d-flex justify-content-between align-items-center">
+    <h2 class="mb-0"><i class="bi bi-calendar2-check me-2"></i>Manage Offered Courses</h2>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-light fw-bold"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  </div>
+</div>
+
+<div class="container pb-5">
+  <!-- Semester Selector -->
+  <div class="card mb-4 border-primary shadow-sm">
+    <div class="card-body bg-light">
+      <h6 class="fw-bold text-dark mb-3"><i class="bi bi-funnel-fill me-2 text-primary"></i>Select Semester to Configure</h6>
+      <div class="d-flex flex-wrap gap-2">
+        {% for sem in semesters %}
+          <a href="{{ url_for('manage_offered_courses', semester=sem) }}"
+             class="btn {{ 'btn-primary' if sem == selected_semester else 'btn-outline-primary' }} fw-bold px-4 py-2">
+            Semester {{ sem }}
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="alert alert-info border-0 shadow-sm">
+    <i class="bi bi-info-circle-fill me-2"></i>
+    <strong>Semester {{ selected_semester }}:</strong> Toggle which courses are available for students to register in. Only courses marked as <span class="badge bg-success">Offered</span> will appear in the student catalog.
+  </div>
+
+  <!-- Course List -->
+  <div class="card border-dark shadow-sm">
+    <div class="card-header bg-dark text-white py-3">
+      <h5 class="mb-0 fw-bold">All Courses — Semester {{ selected_semester }} Offering Control</h5>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover table-striped mb-0 text-center align-middle">
+          <thead class="table-light border-bottom">
+            <tr>
+              <th class="text-start ps-4">Course Code</th>
+              <th class="text-start">Course Name</th>
+              <th>Original Semester</th>
+              <th>Credits</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for course in all_courses %}
+              {% set is_offered = course.id in offered_ids %}
+              <tr class="{{ 'table-success' if is_offered else '' }}">
+                <td class="text-start ps-4 fw-bold">{{ course.course_code }}</td>
+                <td class="text-start">{{ course.course_name }}</td>
+                <td><span class="badge bg-secondary rounded-1">Sem {{ course.semester }}</span></td>
+                <td>{{ course.credit_hours }}</td>
+                <td>
+                  {% if is_offered %}
+                    <span class="badge bg-success py-2 px-3 rounded-pill fw-bold"><i class="bi bi-check-circle-fill me-1"></i>Offered</span>
+                  {% else %}
+                    <span class="badge bg-light text-muted py-2 px-3 rounded-pill">Not Offered</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <form method="POST" action="{{ url_for('toggle_offered_course') }}" class="d-inline">
+                    <input type="hidden" name="course_id" value="{{ course.id }}">
+                    <input type="hidden" name="semester" value="{{ selected_semester }}">
+                    {% if is_offered %}
+                      <input type="hidden" name="action" value="remove">
+                      <button type="submit" class="btn btn-sm btn-outline-danger fw-bold px-3">
+                        <i class="bi bi-x-circle me-1"></i>Remove
+                      </button>
+                    {% else %}
+                      <input type="hidden" name="action" value="add">
+                      <button type="submit" class="btn btn-sm btn-outline-success fw-bold px-3">
+                        <i class="bi bi-plus-circle me-1"></i>Offer
+                      </button>
+                    {% endif %}
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
